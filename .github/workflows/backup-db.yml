@@ -1,0 +1,83 @@
+# Copia de seguridad diaria de la base de datos de PRODUCCIÓN (QA 9.4).
+#
+# El plan gratis de Supabase no hace copias. Esta tarea, cada noche:
+#   1. vuelca roles, esquema y datos de producción con la CLI de Supabase (lo mismo que las copias manuales
+#      de scripts/backups/, que siguen haciéndose antes de cada subida);
+#   2. los CIFRA con una contraseña (el repositorio es PÚBLICO: sin cifrar, cualquiera con cuenta de GitHub
+#      podría descargar los datos de los usuarios);
+#   3. los guarda como artefacto de esta ejecución durante 30 días.
+#
+# Secretos del repositorio (Settings → Secrets and variables → Actions), los pone Fran:
+#   SUPABASE_DB_URL     cadena de conexión «Session pooler» de producción, con la contraseña de la base de datos.
+#   BACKUP_PASSPHRASE   contraseña larga para cifrar. Guardarla en el gestor de contraseñas: sin ella las copias
+#                       no se pueden abrir.
+#
+# Restaurar (en local, nunca a ciegas contra producción):
+#   1. Descargar el artefacto «db-backup-AAAA-MM-DD» de la ejecución (Actions → «Copia de la base de datos»).
+#   2. Descifrar (openssl viene con macOS):
+#        BACKUP_PASSPHRASE='<la contraseña>' openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+#          -pass env:BACKUP_PASSPHRASE -in backup.tar.gz.enc -out backup.tar.gz
+#        tar xzf backup.tar.gz   →  roles.sql, schema.sql, data.sql
+#   3. Cargar (guía oficial «Backup and restore using the CLI» de Supabase):
+#      psql --single-transaction --variable ON_ERROR_STOP=1 --file roles.sql --file schema.sql \
+#           --command 'SET session_replication_role = replica' --file data.sql --dbname "<cadena de destino>"
+#
+# Nota: GitHub desactiva las tareas programadas de un repositorio público tras 60 días sin actividad;
+# si pasa, se reactiva desde la pestaña Actions.
+
+name: Copia de la base de datos
+
+on:
+  schedule:
+    - cron: '30 3 * * *' # 03:30 UTC (04:30 o 05:30 en Madrid)
+  workflow_dispatch: {}  # botón «Run workflow» para lanzarla a mano
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-db
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Volcar roles, esquema y datos
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_DB_URL}" ]; then echo "Falta el secreto SUPABASE_DB_URL"; exit 1; fi
+          mkdir -p dump
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f dump/roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f dump/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f dump/data.sql --use-copy --data-only
+          # Solo tamaños: nada del contenido sale al registro (que también es público).
+          ls -l dump
+
+      - name: Cifrar
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BACKUP_PASSPHRASE}" ]; then echo "Falta el secreto BACKUP_PASSPHRASE"; exit 1; fi
+          tar czf backup.tar.gz -C dump .
+          # AES-256 con la clave derivada de la contraseña (PBKDF2, 200.000 vueltas). openssl está en el runner y en macOS.
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE \
+              -in backup.tar.gz -out backup.tar.gz.enc
+          rm -rf dump backup.tar.gz
+          echo "FECHA=$(date -u +%F)" >> "$GITHUB_ENV"
+          ls -l backup.tar.gz.enc
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ env.FECHA }}
+          path: backup.tar.gz.enc
+          retention-days: 30
+          if-no-files-found: error
