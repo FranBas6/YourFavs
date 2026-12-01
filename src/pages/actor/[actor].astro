@@ -197,7 +197,8 @@ const jsonLd = {
     "@type": "Person",
     "name": actorInfo.nombre,
     "jobTitle": departmentEs(actorInfo.conocidoPor) || "Interpretación",
-    ...(actorInfo.imagen && { image: actorInfo.imagen }),
+    // URL completa: con la ruta suelta de TMDB («/abc.jpg») Googlebot-Image la pedía a nuestra web (404 + ejecución).
+    ...(actorInfo.imagen && { image: posterUrl(actorInfo.imagen, 'h632') }),
     ...(actorInfo.fechaNacimiento && { birthDate: actorInfo.fechaNacimiento }),
     ...(actorInfo.fechaFallecimiento && { deathDate: actorInfo.fechaFallecimiento }),
     ...(actorInfo.lugarNacimiento && { birthPlace: actorInfo.lugarNacimiento }),
