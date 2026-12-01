@@ -34,6 +34,12 @@ export const GET: APIRoute = async ({ url }) => {
     }
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`;
     return new Response(xml, {
-        headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+        headers: {
+            'Content-Type': 'application/xml; charset=utf-8',
+            'Cache-Control': 'public, max-age=3600',
+            // Igual para todos y cambia poco (solo al encender o apagar un perfil público): 1 día en la caché
+            // duradera del CDN, para que cada lectura de un robot no sea una ejecución de la función.
+            'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=86400, stale-while-revalidate=86400',
+        },
     });
 };
