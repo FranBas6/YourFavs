@@ -298,7 +298,7 @@ const svg = (k: keyof typeof I) => `<svg viewBox="0 0 24 24" fill="none" stroke=
                         <h3><Fragment set:html={svg('users')} />Quién repite<span class="n">en 2 o más</span></h3>
                         <div class="sg-ppl">
                             {saga.repeats.map((p) => (
-                                <a class="sg-p" href={p.director ? `/team/${encodeURIComponent(p.name)}` : `/actor/${p.id}`}>
+                                <a class="sg-p" rel={p.director ? 'nofollow' : undefined} href={p.director ? `/team/${encodeURIComponent(p.name)}` : `/actor/${p.id}`}>
                                     <span class="sg-av">{p.profile ? <img src={p.profile} alt="" loading="lazy" /> : initialsOf(p.name)}</span>
                                     <div style="min-width:0"><b>{p.name}</b><span>{p.role}</span></div>
                                     <span class="c">{p.count}<small> de {released.length}</small></span>

@@ -529,7 +529,7 @@ const jsonLd = item ? {
                     <div class="fh-tx">
                         <p class="ficha-kicker">
                             Serie{serieNetworks[0]?.name && <> · {serieNetworks[0].name}</>}{kickerYears && <> · {kickerYears}</>}
-                            {createdBy.length > 0 && <> · Creada por {createdBy.slice(0, 3).map((c, i, arr) => (<>{i > 0 && (i === arr.length - 1 ? ' y ' : ', ')}<a href={`/team/${encodeURIComponent(c.name)}`}>{c.name}</a></>))}</>}
+                            {createdBy.length > 0 && <> · Creada por {createdBy.slice(0, 3).map((c, i, arr) => (<>{i > 0 && (i === arr.length - 1 ? ' y ' : ', ')}<a rel="nofollow" href={`/team/${encodeURIComponent(c.name)}`}>{c.name}</a></>))}</>}
                         </p>
                         {serieLogo
                             ? <h1 class="fh-logo"><img src={serieLogo} alt={item?.name} /></h1>
@@ -615,7 +615,7 @@ const jsonLd = item ? {
                         <dl class="fdl">
                             {item?.original_name && item.original_name !== item.name && (<><dt>Título original</dt><dd>{item.original_name}</dd></>)}
                             {createdBy.length > 0 && (
-                                <><dt>Creada por</dt><dd>{createdBy.map((c, i) => (<>{i > 0 && ', '}<a href={`/team/${encodeURIComponent(c.name)}`}>{c.name}</a></>))}</dd></>
+                                <><dt>Creada por</dt><dd>{createdBy.map((c, i) => (<>{i > 0 && ', '}<a rel="nofollow" href={`/team/${encodeURIComponent(c.name)}`}>{c.name}</a></>))}</dd></>
                             )}
                             {serieNetworks.length > 0 && (
                                 <>
@@ -779,7 +779,7 @@ const jsonLd = item ? {
                                 </summary>
                                 <div class="fchips">
                                     {serieKeywords.map((kw) => (
-                                        <a href={`/catalogo/keyword/${kw.id}?name=${encodeURIComponent(kw.name)}`} class="chip-tag">{kw.name}</a>
+                                        <a rel="nofollow" href={`/catalogo/keyword/${kw.id}?name=${encodeURIComponent(kw.name)}`} class="chip-tag">{kw.name}</a>
                                     ))}
                                 </div>
                             </details>
@@ -787,7 +787,7 @@ const jsonLd = item ? {
                                 <h3 class="fcard-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>Palabras clave · TMDB</h3>
                                 <div class="fchips">
                                     {serieKeywords.map((kw) => (
-                                        <a href={`/catalogo/keyword/${kw.id}?name=${encodeURIComponent(kw.name)}`} class="chip-tag">{kw.name}</a>
+                                        <a rel="nofollow" href={`/catalogo/keyword/${kw.id}?name=${encodeURIComponent(kw.name)}`} class="chip-tag">{kw.name}</a>
                                     ))}
                                 </div>
                             </div>
@@ -909,7 +909,7 @@ const jsonLd = item ? {
                                             </div>
                                         )}
                                     </details>
-                                    <a class="ovl-link" data-ovl-link href={episodeHref(id, l.ep.season_number, l.ep.episode_number)}>{l.ep.name}</a>
+                                    <a class="ovl-link" data-ovl-link rel="nofollow" href={episodeHref(id, l.ep.season_number, l.ep.episode_number)}>{l.ep.name}</a>
                                     </div>
                                 ))}
                             </div>
@@ -976,7 +976,7 @@ const jsonLd = item ? {
                                             <p class="sr-loading">Cargando episodios…</p>
                                         </div>
                                     </details>
-                                    <a class="ovl-link" data-ovl-link href={seasonHref(id, season.season_number)}>{season.season_number === 0 ? 'Ficha de los especiales' : `Ficha de la temporada ${season.season_number}`}</a>
+                                    <a class="ovl-link" data-ovl-link rel="nofollow" href={seasonHref(id, season.season_number)}>{season.season_number === 0 ? 'Ficha de los especiales' : `Ficha de la temporada ${season.season_number}`}</a>
                                     </div>
                                 );
                             })}
