@@ -482,7 +482,8 @@ const jsonLd = item ? {
     "@context": "https://schema.org",
     "@type": "TVSeries",
     "name": item.name,
-    ...(item.poster_path && { image: item.poster_path }),
+    // URL completa: con la ruta suelta de TMDB («/abc.jpg») Googlebot-Image la pedía a nuestra web (404 + ejecución).
+    ...(item.poster_path && { image: posterUrl(item.poster_path) }),
     ...(item.first_air_date && { datePublished: item.first_air_date }),
     ...(item.overview && { description: item.overview }),
     ...(item.genres?.length && { genre: item.genres.map((g: any) => g.name) }),

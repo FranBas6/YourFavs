@@ -52,6 +52,12 @@ export const GET: APIRoute = ({ url }) => {
         '',
     ].join('\n');
     return new Response(body, {
-        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+        headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'public, max-age=3600',
+            // Googlebot lo relee cada pocos minutos y cada lectura era una ejecución de la función (01-12). Es igual
+            // para todos: el CDN de Netlify lo guarda 1 día en su caché duradera y la función casi no se entera.
+            'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=86400, stale-while-revalidate=86400',
+        },
     });
 };
