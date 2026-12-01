@@ -8,19 +8,22 @@ import { getStore, type Store } from '@netlify/blobs';
 // Graceful: si Blobs no está disponible (e.g. `astro dev` sin `netlify dev`),
 // todas las operaciones devuelven null/no-op y se cae al comportamiento sin L2.
 
-let storeInstance: Store | null = null;
-let storeAttempted = false;
+// El almacén se pide EN CADA LLAMADA, no se guarda en el módulo. Netlify da a cada ejecución su propio pase
+// (token) para Blobs y ese pase caduca; una instancia de la función que siguiera viva horas se quedaba con el
+// primero y desde entonces todo fallaba con «Failed to decode token: Token expired» (visto el 27-11: ninguna
+// lectura ni escritura de la caché compartida funcionaba). `getStore` es barato: solo lee el contexto actual.
+// Lo único que se recuerda es que Blobs NO existe (p. ej. `astro dev` sin `netlify dev`), para no repetir el aviso.
+let blobsUnavailable = false;
 
 function getStoreSafe(): Store | null {
-    if (storeAttempted) return storeInstance;
-    storeAttempted = true;
+    if (blobsUnavailable) return null;
     try {
-        storeInstance = getStore({ name: 'recs-cache', consistency: 'eventual' });
+        return getStore({ name: 'recs-cache', consistency: 'eventual' });
     } catch (err) {
         console.warn('[recsBlobCache] Netlify Blobs no disponible:', (err as Error).message);
-        storeInstance = null;
+        blobsUnavailable = true;
+        return null;
     }
-    return storeInstance;
 }
 
 interface CachedEntry<T> {
