@@ -48,7 +48,7 @@ const markCtx: EpisodeMarkContext = { seriesIsOver, lastRegularSeasonNumber, sea
         </button>
     </form>
 )}
-    <a class="btn btn--sm sr-ficha" href={seasonHref(id, season)}>
+    <a class="btn btn--sm sr-ficha" rel="nofollow" href={seasonHref(id, season)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
         <span class="ep-dsk">Ficha de la temporada</span><span class="ep-mob">Ver la ficha de la temporada</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
@@ -82,7 +82,7 @@ const markCtx: EpisodeMarkContext = { seriesIsOver, lastRegularSeasonNumber, sea
                 </div>
                 <svg class="ep-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 {/* TMDB D4: a la ficha del episodio, al lado de «Visto» (solo escritorio; en móvil, desde el desplegable). */}
-                <a href={episodeHref(id, season, episode.episode_number)} class="btn btn--sm btn--ghost ep-btn ep-ficha" aria-label={`Abrir la ficha de «${episode.name}»`} onclick="event.stopPropagation()">
+                <a rel="nofollow" href={episodeHref(id, season, episode.episode_number)} class="btn btn--sm btn--ghost ep-btn ep-ficha" aria-label={`Abrir la ficha de «${episode.name}»`} onclick="event.stopPropagation()">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2.18"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></svg>
                     <span class="hidden sm:inline">Ficha</span>
                 </a>
@@ -121,11 +121,11 @@ const markCtx: EpisodeMarkContext = { seriesIsOver, lastRegularSeasonNumber, sea
                 {(credits.directors.length > 0 || credits.writers.length > 0) && (
                     <p class="ep-cr">
                         {credits.directors.length > 0 && (
-                            <span><span class="font-semibold">Dirección:</span> {credits.directors.map((n, i) => (<>{i > 0 && ', '}<a href={`/team/${encodeURIComponent(n)}`} class="ep-a">{n}</a></>))}</span>
+                            <span><span class="font-semibold">Dirección:</span> {credits.directors.map((n, i) => (<>{i > 0 && ', '}<a rel="nofollow" href={`/team/${encodeURIComponent(n)}`} class="ep-a">{n}</a></>))}</span>
                         )}
                         {credits.directors.length > 0 && credits.writers.length > 0 && <span class="text-gray-400">  ·  </span>}
                         {credits.writers.length > 0 && (
-                            <span><span class="font-semibold">Guion:</span> {credits.writers.map((n, i) => (<>{i > 0 && ', '}<a href={`/team/${encodeURIComponent(n)}`} class="ep-a">{n}</a></>))}</span>
+                            <span><span class="font-semibold">Guion:</span> {credits.writers.map((n, i) => (<>{i > 0 && ', '}<a rel="nofollow" href={`/team/${encodeURIComponent(n)}`} class="ep-a">{n}</a></>))}</span>
                         )}
                     </p>
                 )}
@@ -150,7 +150,7 @@ const markCtx: EpisodeMarkContext = { seriesIsOver, lastRegularSeasonNumber, sea
                         )}
                     </div>
                 )}
-                <a href={episodeHref(id, season, episode.episode_number)} class="btn btn--sm ep-open">
+                <a rel="nofollow" href={episodeHref(id, season, episode.episode_number)} class="btn btn--sm ep-open">
                     Abrir la ficha del episodio
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </a>
