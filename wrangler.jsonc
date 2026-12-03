@@ -13,6 +13,16 @@
   // no puede comerse el presupuesto del mes.
   "limits": { "cpu_ms": 1000 },
   "observability": { "enabled": true },
+  // Dominio propio: Cloudflare crea el DNS y el certificado al desplegar. `www` redirige al dominio sin www
+  // (src/middleware.ts). El escudo contra robots solo protege estos dominios, no `*.workers.dev`.
+  "routes": [
+    { "pattern": "yourfavs.app", "custom_domain": true },
+    { "pattern": "www.yourfavs.app", "custom_domain": true }
+  ],
+  // Dirección de pruebas `yourfavs.franbasguil.workers.dev`: abierta mientras dura la migración. Se apaga
+  // (false) cuando el dominio funcione, para que nadie entre por detrás del escudo.
+  "workers_dev": true,
+  "preview_urls": false,
   // Versión del despliegue: va en la clave de la caché de invitados (src/middleware.ts · edgeCacheKey).
   "version_metadata": { "binding": "CF_VERSION" },
   // Caché L2 compartida (antes Netlify Blobs): services/cache/recsBlobCache.ts. Creada con

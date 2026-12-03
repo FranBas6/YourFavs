@@ -120,7 +120,13 @@ function crossSiteWrite(request: Request, selfOrigin: string): boolean {
     return from !== selfOrigin;
 }
 
+/** `www.yourfavs.app` → `yourfavs.app` (una sola dirección: enlaces, cookies de sesión y caché). */
+const CANONICAL_HOST = 'yourfavs.app';
+
 export const onRequest = defineMiddleware(async (context, next) => {
+    if (context.url.hostname === `www.${CANONICAL_HOST}`) {
+        return Response.redirect(`https://${CANONICAL_HOST}${context.url.pathname}${context.url.search}`, 301);
+    }
     if (crossSiteWrite(context.request, context.url.origin)) {
         return new Response(JSON.stringify({ ok: false, error: 'Envío desde otra web no permitido' }), {
             status: 403, headers: { 'Content-Type': 'application/json' },
