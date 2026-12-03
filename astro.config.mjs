@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import tailwind from '@astrojs/tailwind';
-import netlify from '@astrojs/netlify';
+import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
 import icon from 'astro-icon';
 
@@ -10,7 +10,10 @@ import icon from 'astro-icon';
 export default defineConfig({
   integrations: [tailwind(), react(), icon()],
   output: 'server',
-  adapter: netlify(),
+  // Cloudflare Workers (migración desde Netlify, 2026-12): el plan gratis de Netlify pausaba la web un mes
+  // entero cuando un scraper agotaba las ejecuciones. `passthrough`: las imágenes vienen de TMDB ya hechas.
+  // `platformProxy`: en `astro dev`, las variables de `.dev.vars` y los almacenes de `wrangler.jsonc`.
+  adapter: cloudflare({ imageService: 'passthrough', platformProxy: { enabled: true } }),
   // Compatibilidad tras renombrar rutas (Fase E): /personal/* → /mislistas/* y perfil → /perfil.
   // Explícitos (el spread en el destino no lo resuelve el adapter de Netlify).
   redirects: {

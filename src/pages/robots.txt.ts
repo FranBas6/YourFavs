@@ -9,7 +9,7 @@
  *     públicos y páginas legales; NO las direcciones con «?» (páginas 2…500, filtros, órdenes), temporadas,
  *     episodios, palabras clave, equipo ni productoras, que son las que se multiplican sin fin.
  *
- * Es una petición, no un candado: los robots serios hacen caso; a los que no, hay que cortarlos en Netlify.
+ * Es una petición, no un candado: los robots serios hacen caso; a los que no, los corta el escudo de Cloudflare.
  * Que algo no esté aquí no lo hace privado: lo privado ya exige sesión o lleva `noindex`.
  */
 import type { APIRoute } from 'astro';
@@ -55,9 +55,6 @@ export const GET: APIRoute = ({ url }) => {
         headers: {
             'Content-Type': 'text/plain; charset=utf-8',
             'Cache-Control': 'public, max-age=3600',
-            // Googlebot lo relee cada pocos minutos y cada lectura era una ejecución de la función (01-12). Es igual
-            // para todos: el CDN de Netlify lo guarda 1 día en su caché duradera y la función casi no se entera.
-            'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=86400, stale-while-revalidate=86400',
         },
     });
 };

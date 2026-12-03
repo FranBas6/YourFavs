@@ -16,6 +16,7 @@ import { runWithUser, setRequestPrefs, startTmdbMeter } from './services/db/user
 import { installTmdbMeter, withTmdbReport } from './services/tmdb/tmdbMeter';
 import { getUserProfile, resolveSpoilerSettings } from './services/profile/userProfile';
 import { CATALOG_MODE_COOKIE, CATALOG_MODE_COOKIE_MAX_AGE, isCatalogMode } from './utils/catalog/catalogUrl';
+import { bindCacheStore } from './services/cache/recsBlobCache';
 
 /**
  * Rutas que para un INVITADO son contenido público y merecen caché de CDN.
@@ -32,11 +33,51 @@ import { CATALOG_MODE_COOKIE, CATALOG_MODE_COOKIE_MAX_AGE, isCatalogMode } from 
 // `/u/` es el perfil público (F1 social): para un invitado es la misma página para todos, perfil
 // encendido, apagado o inexistente (404). Con sesión, como todo, `private, no-store`.
 const PUBLIC_CACHEABLE_PREFIXES = ['/catalogo', '/movie/', '/serie/', '/actor/', '/team/', '/productora/', '/u/'];
-// Rastreo masivo (2026-11-26/27, ~180.000 ejecuciones en un día): para invitados, el navegador guarda 1 min y
-// el CDN de Netlify 6 h en su caché DURADERA (compartida por todos sus nodos; con `s-maxage` a secas cada
-// nodo pedía la página otra vez). Pasadas las 6 h sirve lo guardado mientras la renueva (hasta 1 día).
+// Para invitados, el navegador guarda 1 min. La caché compartida (la de Cloudflare, 6 h) la gestiona
+// `edgeCacheKey` más abajo, solo para peticiones SIN cookies (antes: `Netlify-CDN-Cache-Control` durable).
 const GUEST_CACHE = 'public, max-age=60';
-const GUEST_CDN_CACHE = 'public, durable, s-maxage=21600, stale-while-revalidate=86400';
+
+/** Runtime de Cloudflare que pone el adapter en `locals`: bindings (`env`) y `waitUntil`. */
+type CfRuntime = { env?: Record<string, unknown>; ctx?: { waitUntil(p: Promise<unknown>): void } };
+const cfRuntime = (locals: unknown): CfRuntime => (locals as { runtime?: CfRuntime }).runtime ?? {};
+
+/**
+ * Caché de Cloudflare para invitados SIN cookies (scrapers, primeras visitas, enlaces compartidos): la segunda
+ * petición de la misma página, desde cualquier sitio, sale de la caché sin generar nada. Rastreo masivo de
+ * 2026-11/12: ~200.000 peticiones al día de un scraper sin cookies; con esto, cada ficha cuesta una vez cada 6 h.
+ * - Con cookies NO: puede haber sesión, o el modo del catálogo, y el contenido cambia.
+ * - `/catalogo?type=…` NO: escribe la cookie del modo, y la respuesta guardada no se la pondría a los demás.
+ * - Solo funciona en el dominio propio (en `*.workers.dev` y en `astro dev` no hay `caches.default`).
+ * - La clave lleva la VERSIÓN del despliegue (`CF_VERSION`, wrangler.jsonc): la caché no se vacía al desplegar y
+ *   cada build cambia los nombres de CSS/JS; sin esto, una página guardada antes saldría sin estilos hasta 6 h.
+ */
+const EDGE_TTL_S = 21600;
+function edgeCacheKey(request: Request, url: URL, version: string): Request | null {
+    if (request.method !== 'GET') return null;
+    if (request.headers.has('cookie') || request.headers.has('authorization')) return null;
+    const path = url.pathname;
+    if (!(path === '/' || PUBLIC_CACHEABLE_PREFIXES.some((p) => path.startsWith(p)))) return null;
+    if (path.startsWith('/catalogo') && url.searchParams.has('type')) return null;
+    const key = new URL(url);
+    key.searchParams.set('__v', version);
+    return new Request(key.toString(), { method: 'GET' });
+}
+function edgeCache(): Cache | null {
+    return (globalThis as { caches?: { default?: Cache } }).caches?.default ?? null;
+}
+
+/**
+ * Cabeceras de seguridad de las páginas que genera el servidor. En Netlify las ponía `netlify.toml` para todo;
+ * en Cloudflare, `public/_headers` solo vale para los archivos estáticos, así que las de las páginas van aquí.
+ */
+function applySecurityHeaders(res: Response): void {
+    try {
+        if (!res.headers.has('X-Frame-Options')) res.headers.set('X-Frame-Options', 'DENY');
+        res.headers.set('X-Content-Type-Options', 'nosniff');
+    } catch {
+        /* respuesta inmutable: se queda como esté */
+    }
+}
 
 function applyCacheHeaders(res: Response, path: string, hasSession: boolean): void {
     try {
@@ -49,7 +90,6 @@ function applyCacheHeaders(res: Response, path: string, hasSession: boolean): vo
         const cacheable = path === '/' || PUBLIC_CACHEABLE_PREFIXES.some((p) => path.startsWith(p));
         if (!cacheable) return;
         res.headers.set('Cache-Control', GUEST_CACHE);
-        res.headers.set('Netlify-CDN-Cache-Control', GUEST_CDN_CACHE);
         // Sin esto, el CDN podría servirle a un usuario con sesión la versión de invitado que
         // guardó antes (saldría "desconectado"). Los invitados comparten cabecera de cookie, así
         // que no fragmenta; y donde sí la tienen (el modo del catálogo) es que el contenido
@@ -80,31 +120,27 @@ function crossSiteWrite(request: Request, selfOrigin: string): boolean {
     return from !== selfOrigin;
 }
 
-/**
- * TEMPORAL (rastreo masivo de 2026-11-26/27): apunta en los registros de la función qué robot pide qué, para
- * saber quién es y si hace caso a robots.txt. Quitar cuando esté resuelto.
- * - `[bot]`: todo lo que se presenta como robot (o no se presenta).
- * - `[visita]`: 1 de cada 20 peticiones que dicen ser un navegador. El 27-11 más del 90 % de las ejecuciones
- *   no dejaban línea `[bot]`: algo se hace pasar por Chrome. `cookies: no` en casi todas = no es una persona
- *   (un navegador de verdad trae al menos la marca de sesión o el modo del catálogo tras la primera página).
- */
-const BOT_UA = /bot|crawl|spider|slurp|scrap|fetch|python|curl|wget|http-?client|java\/|go-http|axios|node-fetch|headless|okhttp|libwww/i;
-const BROWSER_SAMPLE = 20;
-function logBot(request: Request, url: URL): void {
-    const ua = request.headers.get('user-agent') ?? '';
-    const looksBrowser = !!ua && /Mozilla\//.test(ua) && !BOT_UA.test(ua);
-    if (looksBrowser && Math.random() * BROWSER_SAMPLE >= 1) return;
-    const ip = request.headers.get('x-nf-client-connection-ip') ?? '';
-    const tag = looksBrowser ? `[visita] cookies: ${request.headers.get('cookie') ? 'sí' : 'no'} ·` : '[bot]';
-    console.log(`${tag} ${request.method} ${url.pathname}${url.search} · ${ip} · ${ua.slice(0, 160) || '(sin user-agent)'}`);
-}
+/** `www.yourfavs.app` → `yourfavs.app` (una sola dirección: enlaces, cookies de sesión y caché). */
+const CANONICAL_HOST = 'yourfavs.app';
 
 export const onRequest = defineMiddleware(async (context, next) => {
-    logBot(context.request, context.url);
+    if (context.url.hostname === `www.${CANONICAL_HOST}`) {
+        return Response.redirect(`https://${CANONICAL_HOST}${context.url.pathname}${context.url.search}`, 301);
+    }
     if (crossSiteWrite(context.request, context.url.origin)) {
         return new Response(JSON.stringify({ ok: false, error: 'Envío desde otra web no permitido' }), {
             status: 403, headers: { 'Content-Type': 'application/json' },
         });
+    }
+    const runtime = cfRuntime(context.locals);
+    bindCacheStore(runtime.env?.CACHE);
+    const version = (runtime.env?.CF_VERSION as { id?: string } | undefined)?.id ?? 'dev';
+    const edgeKey = edgeCacheKey(context.request, context.url, version);
+    const edge = edgeKey ? edgeCache() : null;
+    if (edge && edgeKey) {
+        const hit = await edge.match(edgeKey).catch(() => undefined);
+        // Copia editable: las respuestas de la caché son de solo lectura y Astro aún les añade cabeceras.
+        if (hit) return new Response(hit.body, hit);
     }
     context.locals.user = null;
     let supabase = createSupabaseServerClient(context);
@@ -219,6 +255,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
         }
         const response = await next();
         applyCacheHeaders(response, path, Boolean(context.locals.user));
+        applySecurityHeaders(response);
+        if (edge && edgeKey && !context.locals.user && response.status === 200 && !response.headers.has('set-cookie')) {
+            const copy = new Response(response.clone().body, response);
+            copy.headers.set('Cache-Control', `public, max-age=${EDGE_TTL_S}`);
+            const put = edge.put(edgeKey, copy).catch(() => {});
+            if (runtime.ctx?.waitUntil) runtime.ctx.waitUntil(put); else await put;
+        }
         return tmdbCalls ? withTmdbReport(response, path, tmdbCalls, tmdbT0) : response;
-    }, { db: supabase, authId: context.locals.user?.authId ?? null });
+    }, { db: supabase, authId: context.locals.user?.authId ?? null, waitUntil: runtime.ctx?.waitUntil?.bind(runtime.ctx) });
 });

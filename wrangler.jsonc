@@ -1,0 +1,31 @@
+// Cloudflare Workers: configuración del despliegue de YourFavs (migración desde Netlify, 2026-12).
+// Los secretos (Supabase, TMDB, Trakt…) NO van aquí: se suben con `npx wrangler secret put NOMBRE`
+// y en local se leen de `.dev.vars` (fuera de git).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yourfavs",
+  "main": "./dist/_worker.js/index.js",
+  "compatibility_date": "2026-11-01",
+  // Node: AsyncLocalStorage (contexto por petición), node:crypto (Trakt) y process.env.
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "binding": "ASSETS", "directory": "./dist" },
+  // Tope de proceso por petición (ms de CPU): una página nuestra gasta 3-46 ms; un fallo que se dispare
+  // no puede comerse el presupuesto del mes.
+  "limits": { "cpu_ms": 1000 },
+  "observability": { "enabled": true },
+  // Dominio propio: Cloudflare crea el DNS y el certificado al desplegar. `www` redirige al dominio sin www
+  // (src/middleware.ts). El escudo contra robots solo protege estos dominios, no `*.workers.dev`.
+  "routes": [
+    { "pattern": "yourfavs.app", "custom_domain": true },
+    { "pattern": "www.yourfavs.app", "custom_domain": true }
+  ],
+  // `yourfavs.franbasguil.workers.dev` APAGADA: el escudo (Bot Fight Mode, bloqueo de IA, límite por IP) solo
+  // protege el dominio; por workers.dev se podría entrar por detrás. Para probar algo sin dominio, `npm run preview`.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Versión del despliegue: va en la clave de la caché de invitados (src/middleware.ts · edgeCacheKey).
+  "version_metadata": { "binding": "CF_VERSION" },
+  // Caché L2 compartida (antes Netlify Blobs): services/cache/recsBlobCache.ts. Creada con
+  // `npx wrangler kv namespace create CACHE` (2026-12-03); en local, wrangler la simula.
+  "kv_namespaces": [{ "binding": "CACHE", "id": "d59464c561084f6ba48fccd6897d2ae5" }]
+}

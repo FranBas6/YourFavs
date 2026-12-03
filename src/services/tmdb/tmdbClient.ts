@@ -1,16 +1,14 @@
 import { getCurrentLanguage } from '../db/userScope';
+import { serverEnv } from '../db/env';
 
-export const API_KEY = import.meta.env.TMDB_API_KEY;
+/** Clave v3 (`api_key`), leída al usarla: en Cloudflare es un secreto que llega al ejecutar. */
+const apiKey = (): string | undefined => serverEnv('TMDB_API_KEY');
 /**
  * Token de lectura v4 (E4). Es lo que recomienda TMDB: va en la cabecera `Authorization: Bearer`,
  * así la clave no viaja en la URL (que acaba en logs de CDN, proxies y del medidor de dev). Sin
  * token, o si TMDB lo rechaza (401), se usa `api_key` como hasta ahora.
  */
-const READ_TOKEN = import.meta.env.TMDB_READ_TOKEN;
-
-if (!API_KEY && !READ_TOKEN) {
-    throw new Error("🚨 No se encontró la clave de API de TMDB. Define TMDB_READ_TOKEN (o TMDB_API_KEY) en tu .env");
-}
+const readToken = (): string | undefined => serverEnv('TMDB_READ_TOKEN');
 
 /** Token rechazado una vez → el resto de la vida del proceso, con `api_key` (sin un 401 por llamada). */
 let bearerRejected = false;
@@ -83,11 +81,16 @@ async function tmdbRequest(path: string, params: Record<string, string>): Promis
     // `language` devuelve todas las imágenes y con `language=` vacío se deja algunas (C1).
     if (params.language === '') allParams.delete('language');
 
+    const READ_TOKEN = readToken();
+    const API_KEY = apiKey();
+    if (!API_KEY && !READ_TOKEN) {
+        throw new Error("🚨 No se encontró la clave de API de TMDB. Define TMDB_READ_TOKEN (o TMDB_API_KEY) en .env (local) o como secreto de Cloudflare");
+    }
     let useBearer = Boolean(READ_TOKEN) && !bearerRejected;
     const request = () => {
         if (useBearer) return { url: `${BASE_URL}${path}?${allParams.toString()}`, headers: { Authorization: `Bearer ${READ_TOKEN}` } };
         const withKey = new URLSearchParams(allParams);
-        withKey.set('api_key', API_KEY);
+        withKey.set('api_key', API_KEY ?? '');
         return { url: `${BASE_URL}${path}?${withKey.toString()}`, headers: undefined };
     };
 

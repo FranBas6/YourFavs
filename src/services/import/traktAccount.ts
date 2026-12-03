@@ -17,18 +17,19 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { appDateParts } from '../../utils/core/appTime';
+import { serverEnv } from '../db/env';
 
 // Solo en desarrollo: `TRAKT_FAKE_URL` apunta a un Trakt de mentira para probar sin cuenta (lote F2).
 // En producción `import.meta.env.DEV` es false y se ignora siempre.
 const FAKE = import.meta.env.DEV ? (import.meta.env.TRAKT_FAKE_URL || process.env.TRAKT_FAKE_URL || '') : '';
 const AUTH = FAKE || 'https://auth.trakt.tv';
 const API = FAKE || 'https://api.trakt.tv';
-const USER_AGENT = 'YourFavs/1.0 (+https://yourfavs.netlify.app)';
+const USER_AGENT = 'YourFavs/1.0 (+https://yourfavs.app)';
 const TIMEOUT_MS = 10_000;
 /** Lo que pide Trakt por página donde hay paginación. */
 const PAGE_LIMIT = 100;
 
-const clientId = (): string => import.meta.env.TRAKT_CLIENT_ID ?? '';
+const clientId = (): string => serverEnv('TRAKT_CLIENT_ID') ?? '';
 export const traktEnabled = (): boolean => Boolean(clientId());
 
 const b64url = (buf: Buffer) => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

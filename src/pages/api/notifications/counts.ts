@@ -10,6 +10,7 @@
  * sigue) y con `max-age` el globo tardaría minutos en enterarse. Contar es barato (índice parcial
  * de no leídas) y el generador diario ya está guardado por día.
  */
+import { afterResponse } from '../../../services/db/userScope';
 import type { APIRoute } from 'astro';
 import { jsonNoStore } from '../../../services/http/http';
 import { syncNotifications } from '../../../services/notifications/generator';
@@ -23,9 +24,8 @@ export const prerender = false;
 /**
  * QA 7.1 (H83): el generador de avisos va una vez al día por persona, pero esa primera vez llama a TMDB
  * (~40 llamadas). Se le espera como mucho SYNC_WAIT_MS: casi siempre llega y el globo sale al día; si no,
- * se responde con lo que hay y el generador termina después de responder (`waitUntil` de Netlify), así
- * que en la página siguiente ya estará. Sin `waitUntil` (p. ej. en `astro dev`), el proceso sigue vivo
- * igualmente y la promesa termina sola.
+ * se responde con lo que hay y el generador termina después de responder (`afterResponse` → `waitUntil` de
+ * Cloudflare), así que en la página siguiente ya estará. En `astro dev` la promesa termina sola.
  */
 const SYNC_WAIT_MS = 1500;
 
@@ -35,8 +35,7 @@ export const GET: APIRoute = async ({ locals }) => {
         const sync = syncNotifications(locals.user.platforms ?? []).catch((err) => {
             console.error('[api/notifications/counts] sync:', (err as Error).message);
         });
-        const waitUntil = (locals as any).netlify?.context?.waitUntil as ((p: Promise<unknown>) => void) | undefined;
-        waitUntil?.(sync);
+        afterResponse(sync);
         await Promise.race([sync, new Promise((resolve) => setTimeout(resolve, SYNC_WAIT_MS))]);
         const [unread, pendingFriends, messages] = await Promise.all([
             unreadCount(),

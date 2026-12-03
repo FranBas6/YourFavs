@@ -6,7 +6,7 @@
  * Falla con un mensaje claro en vez de con un `undefined` en mitad de una consulta.
  */
 function read(name: 'SUPABASE_URL' | 'SUPABASE_PUBLISHABLE_KEY' | 'SUPABASE_SECRET_KEY'): string {
-    const value = import.meta.env[name] || process.env[name];
+    const value = process.env[name] || import.meta.env[name];
     if (!value) {
         throw new Error(`[supabase] Falta ${name}. En local: \`npm run db:status\` te da los valores para .env.`);
     }
@@ -19,4 +19,15 @@ export function supabaseEnv() {
 
 export function supabaseSecretKey(): string {
     return read('SUPABASE_SECRET_KEY');
+}
+
+/**
+ * Variable de servidor opcional, leída AL USARLA (no al cargar el módulo). En local, Vite la mete en
+ * `import.meta.env` desde `.env`; en Cloudflare Workers llega en tiempo de ejecución como secreto, en
+ * `process.env` (con `nodejs_compat`). En Netlify iba incrustada en el build; en Cloudflare no.
+ */
+export function serverEnv(name: string): string | undefined {
+    // Primero el entorno de ejecución (secretos de Cloudflare); `import.meta.env` (.env local) solo si no hay.
+    const value = process.env[name] || (import.meta.env as Record<string, string | undefined>)[name];
+    return value ? String(value) : undefined;
 }
