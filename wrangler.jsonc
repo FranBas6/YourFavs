@@ -1,0 +1,16 @@
+// Cloudflare Workers: configuración del despliegue de YourFavs (migración desde Netlify, 2026-12).
+// Los secretos (Supabase, TMDB, Trakt…) NO van aquí: se suben con `npx wrangler secret put NOMBRE`
+// y en local se leen de `.dev.vars` (fuera de git).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yourfavs",
+  "main": "./dist/_worker.js/index.js",
+  "compatibility_date": "2026-11-01",
+  // Node: AsyncLocalStorage (contexto por petición), node:crypto (Trakt) y process.env.
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "binding": "ASSETS", "directory": "./dist" },
+  // Tope de proceso por petición (ms de CPU): una página nuestra gasta 3-46 ms; un fallo que se dispare
+  // no puede comerse el presupuesto del mes.
+  "limits": { "cpu_ms": 1000 },
+  "observability": { "enabled": true }
+}

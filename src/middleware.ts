@@ -38,6 +38,19 @@ const PUBLIC_CACHEABLE_PREFIXES = ['/catalogo', '/movie/', '/serie/', '/actor/',
 const GUEST_CACHE = 'public, max-age=60';
 const GUEST_CDN_CACHE = 'public, durable, s-maxage=21600, stale-while-revalidate=86400';
 
+/**
+ * Cabeceras de seguridad de las páginas que genera el servidor. En Netlify las ponía `netlify.toml` para todo;
+ * en Cloudflare, `public/_headers` solo vale para los archivos estáticos, así que las de las páginas van aquí.
+ */
+function applySecurityHeaders(res: Response): void {
+    try {
+        if (!res.headers.has('X-Frame-Options')) res.headers.set('X-Frame-Options', 'DENY');
+        res.headers.set('X-Content-Type-Options', 'nosniff');
+    } catch {
+        /* respuesta inmutable: se queda como esté */
+    }
+}
+
 function applyCacheHeaders(res: Response, path: string, hasSession: boolean): void {
     try {
         // Si la página o el endpoint ya decidió su caché, manda ella.
@@ -219,6 +232,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
         }
         const response = await next();
         applyCacheHeaders(response, path, Boolean(context.locals.user));
+        applySecurityHeaders(response);
         return tmdbCalls ? withTmdbReport(response, path, tmdbCalls, tmdbT0) : response;
     }, { db: supabase, authId: context.locals.user?.authId ?? null });
 });
