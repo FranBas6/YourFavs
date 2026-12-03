@@ -12,5 +12,10 @@
   // Tope de proceso por petición (ms de CPU): una página nuestra gasta 3-46 ms; un fallo que se dispare
   // no puede comerse el presupuesto del mes.
   "limits": { "cpu_ms": 1000 },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Caché L2 compartida (antes Netlify Blobs): services/cache/recsBlobCache.ts. El id se rellena en el paso 5
+  // con el que da `npx wrangler kv namespace create CACHE` (en local, wrangler la simula sin id real).
+  // Versión del despliegue: va en la clave de la caché de invitados (src/middleware.ts · edgeCacheKey).
+  "version_metadata": { "binding": "CF_VERSION" },
+  "kv_namespaces": [{ "binding": "CACHE", "id": "PENDIENTE" }]
 }
