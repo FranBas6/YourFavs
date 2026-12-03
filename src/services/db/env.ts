@@ -20,3 +20,13 @@ export function supabaseEnv() {
 export function supabaseSecretKey(): string {
     return read('SUPABASE_SECRET_KEY');
 }
+
+/**
+ * Variable de servidor opcional, leída AL USARLA (no al cargar el módulo). En local, Vite la mete en
+ * `import.meta.env` desde `.env`; en Cloudflare Workers llega en tiempo de ejecución como secreto, en
+ * `process.env` (con `nodejs_compat`). En Netlify iba incrustada en el build; en Cloudflare no.
+ */
+export function serverEnv(name: string): string | undefined {
+    const value = (import.meta.env as Record<string, string | undefined>)[name] || process.env[name];
+    return value ? String(value) : undefined;
+}

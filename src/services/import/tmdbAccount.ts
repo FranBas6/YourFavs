@@ -11,10 +11,11 @@
  *
  * Nunca se escribe en la cuenta de TMDB.
  */
+import { serverEnv } from '../db/env';
 const V4 = 'https://api.themoviedb.org/4';
 const TIMEOUT_MS = 8000;
 
-export const tmdbAccountEnabled = (): boolean => Boolean(import.meta.env.TMDB_READ_TOKEN);
+export const tmdbAccountEnabled = (): boolean => Boolean(serverEnv('TMDB_READ_TOKEN'));
 export const approveUrl = (requestToken: string) =>
     `https://www.themoviedb.org/auth/access?request_token=${encodeURIComponent(requestToken)}`;
 
@@ -39,7 +40,7 @@ async function v4<T>(path: string, init: { method?: string; bearer: string; body
 }
 
 const readToken = (): string => {
-    const t = import.meta.env.TMDB_READ_TOKEN;
+    const t = serverEnv('TMDB_READ_TOKEN');
     if (!t) throw new Error('Falta TMDB_READ_TOKEN');
     return t;
 };
