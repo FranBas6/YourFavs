@@ -9,6 +9,10 @@
 // KV es «eventualmente consistente» (un cambio puede tardar hasta ~60 s en verse en otro sitio del mundo), igual
 // que el `consistency: 'eventual'` que se usaba con Blobs. Su caducidad mínima es de 60 s: por eso además se
 // guarda `expires` y se comprueba al leer, como siempre.
+//
+// Escrituras y borrados se registran con `afterResponse` (waitUntil de la petición): muchos llamadores no las
+// esperan (`void setCached(…)`) y en Workers se cortarían al responder.
+import { afterResponse } from '../db/userScope';
 
 /** Lo que usamos de un namespace de KV (tipado mínimo para no depender de los tipos de Workers). */
 interface KVStore {
@@ -47,7 +51,9 @@ export async function setCached<T>(key: string, data: T, ttlMs: number): Promise
     try {
         const entry: CachedEntry<T> = { data, expires: Date.now() + ttlMs };
         // KV no admite caducidades por debajo de 60 s.
-        await store.put(key, JSON.stringify(entry), { expirationTtl: Math.max(60, Math.ceil(ttlMs / 1000)) });
+        const op = store.put(key, JSON.stringify(entry), { expirationTtl: Math.max(60, Math.ceil(ttlMs / 1000)) });
+        afterResponse(op.catch(() => {}));
+        await op;
     } catch (err) {
         console.warn(`[recsBlobCache] write ${key} falló:`, (err as Error).message);
     }
@@ -56,7 +62,9 @@ export async function setCached<T>(key: string, data: T, ttlMs: number): Promise
 export async function invalidateCached(key: string): Promise<void> {
     if (!store) return;
     try {
-        await store.delete(key);
+        const op = store.delete(key);
+        afterResponse(op.catch(() => {}));
+        await op;
     } catch (err) {
         console.warn(`[recsBlobCache] delete ${key} falló:`, (err as Error).message);
     }

@@ -22,6 +22,8 @@ interface RequestContext {
     authId: string | null;
     /** Solo en `astro dev`: llamadas a TMDB de esta petición (C0, `services/tmdb/tmdbMeter.ts`). */
     tmdbCalls?: string[];
+    /** `ctx.waitUntil` de Cloudflare de ESTA petición: sin él, lo pendiente al responder se corta. */
+    waitUntil?: (p: Promise<unknown>) => void;
 }
 
 const als = new AsyncLocalStorage<RequestContext>();
@@ -30,9 +32,18 @@ const als = new AsyncLocalStorage<RequestContext>();
 export function runWithUser<T>(
     uid: string | null,
     fn: () => T,
-    auth: { db: SupabaseServer; authId: string | null } | null = null,
+    auth: { db: SupabaseServer; authId: string | null; waitUntil?: (p: Promise<unknown>) => void } | null = null,
 ): T {
-    return als.run({ uid, language: 'es-ES', region: 'ES', db: auth?.db ?? null, authId: auth?.authId ?? null }, fn);
+    return als.run({ uid, language: 'es-ES', region: 'ES', db: auth?.db ?? null, authId: auth?.authId ?? null, waitUntil: auth?.waitUntil }, fn);
+}
+
+/**
+ * Trabajo que puede acabar DESPUÉS de responder (escrituras de caché, el generador de avisos…). En Cloudflare
+ * Workers, lo que queda pendiente al responder se corta salvo que se registre con `waitUntil` (en Netlify el
+ * proceso seguía vivo). Fuera de una petición, o en `astro dev`, no hace nada y la promesa sigue sola.
+ */
+export function afterResponse(p: Promise<unknown>): void {
+    try { als.getStore()?.waitUntil?.(p); } catch { /* sin contexto: la promesa sigue por su cuenta */ }
 }
 
 // ---------------------------------------------------------------------------------------

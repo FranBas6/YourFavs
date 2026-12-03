@@ -24,7 +24,7 @@ import { serverEnv } from '../db/env';
 const FAKE = import.meta.env.DEV ? (import.meta.env.TRAKT_FAKE_URL || process.env.TRAKT_FAKE_URL || '') : '';
 const AUTH = FAKE || 'https://auth.trakt.tv';
 const API = FAKE || 'https://api.trakt.tv';
-const USER_AGENT = 'YourFavs/1.0 (+https://yourfavs.netlify.app)';
+const USER_AGENT = 'YourFavs/1.0 (+https://yourfavs.app)';
 const TIMEOUT_MS = 10_000;
 /** Lo que pide Trakt por página donde hay paginación. */
 const PAGE_LIMIT = 100;

@@ -28,12 +28,13 @@ export const THROTTLE = {
 export const TOO_MANY = 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.';
 
 /**
- * IP de quien pide. En Netlify, `x-nf-client-connection-ip` (la pone su borde y no se puede falsear desde
- * fuera); en local, la del socket. Sin ninguna, 'desconocida' (todas comparten cuenta, que es lo prudente).
+ * IP de quien pide. En Cloudflare, `cf-connecting-ip` (la pone su borde y no se puede falsear desde fuera;
+ * antes, en Netlify, `x-nf-client-connection-ip`); en local, la del socket. Sin ninguna, 'desconocida'
+ * (todas comparten cuenta, que es lo prudente).
  */
 export function clientIp(request: Request, clientAddress?: () => string): string {
-    const nf = request.headers.get('x-nf-client-connection-ip');
-    if (nf) return nf.trim();
+    const cf = request.headers.get('cf-connecting-ip');
+    if (cf) return cf.trim();
     try { return clientAddress?.() || 'desconocida'; } catch { return 'desconocida'; }
 }
 
