@@ -1,6 +1,6 @@
 # YourFavs — guía del código
 
-Astro 5 SSR (Netlify) + Supabase (PostgreSQL con RLS) + API de TMDB. Seguimiento de películas y series
+Astro 5 SSR (Cloudflare Workers, `yourfavs.app`) + Supabase (PostgreSQL con RLS) + API de TMDB. Seguimiento de películas y series
 episodio a episodio, listas, estadísticas y una capa social (amigos, mensajes, planes).
 
 ## Comprobaciones
@@ -15,6 +15,20 @@ episodio a episodio, listas, estadísticas y una capa social (amigos, mensajes, 
 
 No hay linter, ni formateador, ni tests de código (sin `vi.mock`/`jest.mock` que mantener).
 `docs/` no se versiona: ahí viven planes y handoffs (`docs/Estructura/PLAN_ESTRUCTURA.md` es el de esta estructura).
+
+## Despliegue (Cloudflare Workers, desde 2026-12; antes Netlify)
+
+- **Configuración:** `wrangler.jsonc` (dominio `yourfavs.app` + `www` → redirige; `nodejs_compat`; tope de 1 s de CPU
+  por petición; KV `CACHE`; `CF_VERSION`). `*.workers.dev` está apagado a propósito: el escudo solo cubre el dominio.
+- **Secretos** (Supabase, TMDB, Trakt, `ADMIN_UIDS`, `SIGNUP_MODE`): `npx wrangler secret put NOMBRE`; nunca en el
+  repo. Se leen AL EJECUTAR con `serverEnv()` / `supabaseEnv()` (`services/db/env.ts`), primero el secreto y, si no
+  hay, `.env` (local). Nada de leer claves al cargar un módulo: en Workers no están en el build.
+- **Local:** `npm run dev` como siempre (`.env`). Para probar el motor de Cloudflare: `npm run build` y
+  `npx wrangler dev` (secretos de `.dev.vars`, fuera de git). Con `.env` presente al construir, sus valores se
+  incrustan en el build: **no despliegues desde una carpeta con `.env`** salvo que confíes en el orden de `serverEnv`.
+- **Escudo** (consola de Cloudflare, dominio `yourfavs.app`): Bot Fight Mode, Browser Integrity Check, bloqueo de
+  robots de IA (AI Crawl Control) y límite de 50 peticiones/10 s por IP. Avisos de consumo por correo al 90 % de lo
+  incluido en Workers Paid.
 
 ## Estructura de `src/`
 
@@ -45,7 +59,7 @@ src/
 │   │              (database.types.ts), userScope (usuario de la petición), userState, appState
 │   ├─ tmdb/       infraestructura de TMDB: tmdbClient, tmdbTitleCache, tmdbInfoService, watchProviders,
 │   │              summaryItem, titleSummaries, tmdbMeter (solo dev)
-│   ├─ cache/      recsBlobCache (caché L2 en Netlify Blobs)
+│   ├─ cache/      recsBlobCache (caché L2 en Cloudflare KV)
 │   ├─ http/       respuestas JSON de las rutas api/
 │   └─ temas:      movies · series · titles (lo común a película y serie: sagas, cine↔TV, etiquetas,
 │                  spoilers) · people · catalog · home · library (listas, diario, progreso, transiciones,
@@ -99,12 +113,18 @@ Los `import type` valen de cualquier sitio (se borran al compilar), salvo de una
   - una escritura nueva avisa DESPUÉS de escribir: `libraryChanged('lists')` (temas: `lists`, `ratings`,
     `customLists`, `episodes`, `diary`, `activity`, `people`, `taste`, `tags`). Va en la capa de datos
     (library.ts, ratings.ts, watchLog.ts…), no en los manejadores, para que nadie pueda olvidarlo.
-  - Las copias compartidas (Netlify Blobs) de gustos y «Para ti» se borran por su clave (`recs/recsCacheKeys.ts`)
+  - Las copias compartidas (KV) de gustos y «Para ti» se borran por su clave (`recs/recsCacheKeys.ts`)
     aunque la instancia no haya cargado esos módulos. Una caché nueva con copia compartida necesita lo mismo.
   - Antes esto eran `import()` copiados en tres sitios para esquivar un ciclo (y se olvidaban casos: las
     colecciones propias no vaciaban los gustos; «Apuntar visionado» no vaciaba Tu año). No vuelvas a ese patrón.
   - Si editas `libraryChanges.ts` con el dev levantado, **reinicia el dev**: la recarga en caliente vacía la lista
     de cachés apuntadas y las que no se recarguen dejan de enterarse (solo pasa en desarrollo).
+- **Lo que acaba después de responder (Workers).** Lo pendiente al enviar la respuesta se corta salvo que se registre:
+  `afterResponse(promesa)` (`services/db/userScope.ts`, el `waitUntil` de la petición). `setCached`/`invalidateCached`
+  ya lo hacen por dentro; un trabajo nuevo «en segundo plano» (sin `await`) tiene que pasar por ahí.
+- **Caché de invitados sin cookies** (`src/middleware.ts` · `edgeCacheKey`): portada, catálogo, fichas, actores y
+  perfiles se guardan 6 h en la caché de Cloudflare cuando la petición no trae cookies (la clave lleva la versión del
+  despliegue). Una página pública cuyo HTML dependa de algo que no sea la URL rompería esto: no lo hagas sin cookie.
 - **Listas que se ordenan a mano** (hoy, Ver pronto): `MANUAL_ORDER_COLLECTIONS` en `services/library/library.ts`.
   Se leen con `listManualOrder` (tu orden y, detrás, lo nuevo de más antiguo a más reciente; sin ordenar, lo último
   primero) y se guardan con `reorderCollection` → función `reorder_library_items`. Para otra lista, añádela ahí:
