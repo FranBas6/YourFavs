@@ -11,16 +11,15 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>Español</b> · <a href="https://yourfavs.netlify.app/">yourfavs.netlify.app</a>
+  <a href="README.md">English</a> · <b>Español</b> · <a href="https://yourfavs.app/">yourfavs.app</a>
 </p>
 
 <p align="center">
-  <a href="https://yourfavs.netlify.app/"><img alt="Netlify Status" src="https://api.netlify.com/api/v1/badges/e187c888-8d02-4d6f-8adc-69cc21cb79e8/deploy-status" /></a>
   <img alt="Astro 5" src="https://img.shields.io/badge/Astro-5%20SSR-3B82F6?style=flat-square&logo=astro&logoColor=white" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3B82F6?style=flat-square&logo=typescript&logoColor=white" />
   <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3B82F6?style=flat-square&logo=supabase&logoColor=white" />
   <img alt="TMDB" src="https://img.shields.io/badge/datos-TMDB-3B82F6?style=flat-square&logo=themoviedatabase&logoColor=white" />
-  <img alt="Netlify" src="https://img.shields.io/badge/Netlify-functions-3B82F6?style=flat-square&logo=netlify&logoColor=white" />
+  <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-3B82F6?style=flat-square&logo=cloudflare&logoColor=white" />
   <img alt="pgTAP" src="https://img.shields.io/badge/tests%20de%20base%20de%20datos-344-3B82F6?style=flat-square&logo=postgresql&logoColor=white" />
 </p>
 
@@ -138,7 +137,7 @@ renderizada en el servidor que se instala como una app. Está en español; es la
 
 ## Lo técnico
 
-- **Renderizado y datos en el servidor.** Astro 5 con SSR sobre Netlify Functions. El navegador
+- **Renderizado y datos en el servidor.** Astro 5 con SSR sobre Cloudflare Workers. El navegador
   no habla nunca con Supabase ni con TMDB: toda lectura y escritura pasa por el servidor con la
   sesión del usuario.
 - **La seguridad, en la base de datos.** PostgreSQL en Supabase con Row Level Security en todas
@@ -201,7 +200,7 @@ renderizada en el servidor que se instala como una app. Está en español; es la
 | Capa      | Tecnología                                                                           |
 | --------- | ------------------------------------------------------------------------------------ |
 | Front end | Astro 5 (SSR), TypeScript, Tailwind CSS con tokens de diseño, temas claro y oscuro   |
-| Back end  | Netlify Functions, Netlify Blobs para cachés compartidas                              |
+| Back end  | Cloudflare Workers, Workers KV para cachés compartidas, caché en el borde para invitados, protección frente a robots |
 | Datos     | Supabase: PostgreSQL con RLS, Auth, Realtime y Storage                                |
 | Contenido | API de TMDB (películas, series, personas; disponibilidad de JustWatch)                |
 | App       | PWA con service worker propio, manifest y feed de calendario `.ics` privado          |

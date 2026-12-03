@@ -11,16 +11,15 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.es.md">Español</a> · <a href="https://yourfavs.netlify.app/">yourfavs.netlify.app</a>
+  <b>English</b> · <a href="README.es.md">Español</a> · <a href="https://yourfavs.app/">yourfavs.app</a>
 </p>
 
 <p align="center">
-  <a href="https://yourfavs.netlify.app/"><img alt="Netlify Status" src="https://api.netlify.com/api/v1/badges/e187c888-8d02-4d6f-8adc-69cc21cb79e8/deploy-status" /></a>
   <img alt="Astro 5" src="https://img.shields.io/badge/Astro-5%20SSR-3B82F6?style=flat-square&logo=astro&logoColor=white" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3B82F6?style=flat-square&logo=typescript&logoColor=white" />
   <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3B82F6?style=flat-square&logo=supabase&logoColor=white" />
   <img alt="TMDB" src="https://img.shields.io/badge/data-TMDB-3B82F6?style=flat-square&logo=themoviedatabase&logoColor=white" />
-  <img alt="Netlify" src="https://img.shields.io/badge/Netlify-functions-3B82F6?style=flat-square&logo=netlify&logoColor=white" />
+  <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-3B82F6?style=flat-square&logo=cloudflare&logoColor=white" />
   <img alt="pgTAP" src="https://img.shields.io/badge/database%20tests-344-3B82F6?style=flat-square&logo=postgresql&logoColor=white" />
 </p>
 
@@ -139,7 +138,7 @@ Spanish; it is the one I use every day.
 
 ## Technical highlights
 
-- **Server-rendered, server-only data.** Astro 5 with SSR on Netlify Functions. The browser never
+- **Server-rendered, server-only data.** Astro 5 with SSR on Cloudflare Workers. The browser never
   talks to Supabase or TMDB: every read and write goes through the server with the user's
   session.
 - **Security in the database.** PostgreSQL on Supabase with Row Level Security on every table,
@@ -198,7 +197,7 @@ Spanish; it is the one I use every day.
 | Layer     | Technology                                                                          |
 | --------- | ----------------------------------------------------------------------------------- |
 | Front end | Astro 5 (SSR), TypeScript, Tailwind CSS with design tokens, light and dark themes    |
-| Back end  | Netlify Functions, Netlify Blobs for shared caches                                   |
+| Back end  | Cloudflare Workers, Workers KV for shared caches, edge cache for guest pages, bot protection |
 | Data      | Supabase: PostgreSQL with RLS, Auth, Realtime and Storage                            |
 | Content   | TMDB API (films, series, people, availability by JustWatch)                          |
 | App       | PWA with its own service worker, web manifest and private `.ics` calendar feed      |
