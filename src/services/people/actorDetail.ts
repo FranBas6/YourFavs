@@ -12,8 +12,8 @@ export const getMoviesAndSeriesByActorId = async ({ id }: { id: string }): Promi
     try {
         const creditsData = await tmdbFetch<{ cast: any[] }>(`/person/${id}/combined_credits`);
         return {
-            movies: creditsData.cast.filter((item: any) => item.media_type === 'movie').sort(sortByPopularityAndRating),
-            series: creditsData.cast.filter((item: any) => item.media_type === 'tv').sort(sortByPopularityAndRating),
+            movies: creditsData.cast.filter((item: any) => item.media_type === 'movie' && item.adult !== true).sort(sortByPopularityAndRating),
+            series: creditsData.cast.filter((item: any) => item.media_type === 'tv' && item.adult !== true).sort(sortByPopularityAndRating),
         };
     } catch (error) {
         console.error('Error al obtener los créditos del actor:', error);
@@ -24,7 +24,7 @@ export const getMoviesAndSeriesByActorId = async ({ id }: { id: string }): Promi
 export const getSeriesByActorId = async ({ id }: { id: string }): Promise<Serie[]> => {
     try {
         const creditsData = await tmdbFetch<{ cast: any[] }>(`/person/${id}/combined_credits`);
-        return creditsData.cast.filter((item: any) => item.media_type === 'tv').sort(sortByPopularityAndRating);
+        return creditsData.cast.filter((item: any) => item.media_type === 'tv' && item.adult !== true).sort(sortByPopularityAndRating);
     } catch (error) {
         console.error('Error al obtener las series del actor:', error);
         return [];
@@ -53,6 +53,7 @@ export const getActorCrewCredits = async ({ id }: { id: string }): Promise<CrewC
         const seen = new Map<string, CrewCredit>();
         for (const c of data.crew || []) {
             if (!RELEVANT_JOBS.has(c.job)) continue;
+            if (c.adult === true) continue; // contenido para adultos: fuera (sus fichas dan 404)
             const mediaType: 'movie' | 'tv' = c.media_type === 'tv' ? 'tv' : 'movie';
             const title = c.title || c.name || '';
             if (!title) continue;
@@ -84,7 +85,7 @@ export const getActorCrewCredits = async ({ id }: { id: string }): Promise<CrewC
 export const getMoviesByActorId = async ({ id }: { id: string }): Promise<Movie[]> => {
     try {
         const creditsData = await tmdbFetch<{ cast: any[] }>(`/person/${id}/combined_credits`);
-        return creditsData.cast.filter((item: any) => item.media_type === 'movie').sort(sortByPopularityAndRating);
+        return creditsData.cast.filter((item: any) => item.media_type === 'movie' && item.adult !== true).sort(sortByPopularityAndRating);
     } catch (error) {
         console.error('Error al obtener las películas del actor:', error);
         return [];

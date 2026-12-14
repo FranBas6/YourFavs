@@ -57,7 +57,7 @@ export async function getMoviesAndSeriesByCompanyName(
 
         const filterAndSort = (items: any[], type: "movie" | "tv") =>
             items
-                .filter((item: any) => item.poster_path && item.vote_average > 0 && item.vote_count > 1 && (!excludeId || item.id !== excludeId))
+                .filter((item: any) => item.adult !== true && item.poster_path && item.vote_average > 0 && item.vote_count > 1 && (!excludeId || item.id !== excludeId))
                 .sort((a: any, b: any) => calculateScore(b, type) - calculateScore(a, type));
 
         const movies: Movie[] = filterAndSort(moviesData, "movie").map((movie: any) => ({

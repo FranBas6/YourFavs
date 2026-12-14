@@ -176,6 +176,8 @@ export async function getSeriesBundle(seriesId: string | number): Promise<Series
         return null;
     }
     if (!data?.id) return null;
+    // Contenido para adultos de TMDB: como si no existiera (ver services/movies/movieDetail.ts · getMovieBundle).
+    if (data.adult === true) return null;
 
     // Sub-recursos de temporada recibidos (`season/3`, `season/3/images`…), de todas las llamadas.
     const seasonParts: Record<string, any> = {};
