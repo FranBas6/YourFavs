@@ -18,6 +18,9 @@ No hay linter, ni formateador, ni tests de código (sin `vi.mock`/`jest.mock` qu
 
 ## Despliegue (Cloudflare Workers, desde 2026-12; antes Netlify)
 
+- **Publicar = subir a `main`.** Workers Builds (conectado a GitHub, 2026-12-14) construye y despliega solo cada push a
+  `main` (`npm run build` + `npx wrangler deploy`, sin `.env`); las demás ramas no construyen. A mano, si hiciera falta:
+  `npx wrangler deploy` desde una carpeta sin `.env`.
 - **Configuración:** `wrangler.jsonc` (dominio `yourfavs.app` + `www` → redirige; `nodejs_compat`; tope de 1 s de CPU
   por petición; KV `CACHE`; `CF_VERSION`). `*.workers.dev` está apagado a propósito: el escudo solo cubre el dominio.
 - **Secretos** (Supabase, TMDB, Trakt, `ADMIN_UIDS`, `SIGNUP_MODE`): `npx wrangler secret put NOMBRE`; nunca en el
