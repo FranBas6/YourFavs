@@ -263,6 +263,9 @@ export async function getMovieBundle(movieId: string | number): Promise<MovieBun
         return null;
     }
     if (!data?.id) return null;
+    // Contenido para adultos de TMDB: como si no existiera (404 en la ficha, nada en la vista rápida ni en la API).
+    // La búsqueda y el catálogo ya los excluían (`include_adult: false`); por la dirección directa se veían (2026-12).
+    if (data.adult === true) return null;
 
     const { credits, videos, keywords, release_dates, external_ids, translations, reviews, ...detail } = data;
     const providers = data['watch/providers']?.results;

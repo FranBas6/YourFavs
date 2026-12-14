@@ -66,6 +66,7 @@ export async function getMoviesAndSeriesByMemberName(
             return items
                 .filter((item: any) => {
                     if (item.media_type !== type) return false;
+                    if (item.adult === true) return false; // contenido para adultos: fuera (sus fichas dan 404)
                     if (!item.poster_path || item.vote_average <= 0 || item.vote_count <= 5) return false;
                     if (excludeId && item.id === excludeId) return false;
                     return true;
