@@ -7,9 +7,12 @@
 export const LEGAL = {
     service: 'YourFavs',
     owner: 'Francisco José Bas Guil',
-    email: 'franbasguil@gmail.com',
-    /** Fecha de la última revisión de los textos («24 de noviembre de 2026»). */
-    updated: '24 de noviembre de 2026',
+    /** Contacto general (Email Routing de Cloudflare → buzón del proyecto). */
+    email: 'hola@yourfavs.app',
+    /** Peticiones sobre datos personales (acceso, borrado, oposición…), separadas del contacto general. */
+    privacyEmail: 'privacidad@yourfavs.app',
+    /** Fecha de la última revisión de los textos («14 de diciembre de 2026»). */
+    updated: '14 de diciembre de 2026',
     minAge: 14,
 } as const;
 
