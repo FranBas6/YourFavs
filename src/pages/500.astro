@@ -8,7 +8,7 @@ import Layout from '../layouts/Layout.astro';
 
 interface Props { error?: unknown }
 const { error } = Astro.props;
-if (error) console.error('[500]', Astro.url.pathname, error instanceof Error ? error.message : error);
+if (error) console.error('[500]', Astro.url.pathname, error); // entero: Sentry necesita saber dónde ocurrió
 const again = Astro.url.pathname + Astro.url.search;
 ---
 <Layout title="Algo ha fallado" robots="noindex" canonical={false}>

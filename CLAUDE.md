@@ -77,6 +77,7 @@ src/
 ├─ styles/       tokens.css, global.css…; components/ y pages/ (por página); shared/
 ├─ types/        tipos compartidos de TMDB y de la biblioteca
 ├─ middleware.ts
+├─ worker.ts      entrada del Worker de Cloudflare: la de Astro + avisos de errores a Sentry
 └─ env.d.ts
 ```
 
@@ -125,6 +126,10 @@ Los `import type` valen de cualquier sitio (se borran al compilar), salvo de una
 - **Lo que acaba después de responder (Workers).** Lo pendiente al enviar la respuesta se corta salvo que se registre:
   `afterResponse(promesa)` (`services/db/userScope.ts`, el `waitUntil` de la petición). `setCached`/`invalidateCached`
   ya lo hacen por dentro; un trabajo nuevo «en segundo plano» (sin `await`) tiene que pasar por ahí.
+- **Errores → Sentry** (`src/worker.ts`, `scripts/ui/errorReporting.ts`, filtros en `utils/core/errorReport.ts`). Solo
+  desde `yourfavs.app`. Todo `console.error` del servidor avisa: úsalo solo para fallos de verdad (lo esperable,
+  `console.warn`) y pasa el error entero, no `.message`, para saber dónde ocurrió. `cleanEvent` quita cookies, IP,
+  usuario, emails y lo que va tras «?»: si una ruta nueva lleva una clave en la dirección, tápala ahí.
 - **Caché de invitados sin cookies** (`src/middleware.ts` · `edgeCacheKey`): portada, catálogo, fichas, actores y
   perfiles se guardan 6 h en la caché de Cloudflare cuando la petición no trae cookies (la clave lleva la versión del
   despliegue). Una página pública cuyo HTML dependa de algo que no sea la URL rompería esto: no lo hagas sin cookie.
