@@ -20,7 +20,7 @@
   <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3B82F6?style=flat-square&logo=supabase&logoColor=white" />
   <img alt="TMDB" src="https://img.shields.io/badge/data-TMDB-3B82F6?style=flat-square&logo=themoviedatabase&logoColor=white" />
   <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-3B82F6?style=flat-square&logo=cloudflare&logoColor=white" />
-  <img alt="pgTAP" src="https://img.shields.io/badge/database%20tests-344-3B82F6?style=flat-square&logo=postgresql&logoColor=white" />
+  <img alt="pgTAP" src="https://img.shields.io/badge/database%20tests-370-3B82F6?style=flat-square&logo=postgresql&logoColor=white" />
 </p>
 
 <p align="center">
@@ -129,6 +129,8 @@ Spanish; it is the one I use every day.
 - 📥 **Bring your library.** Import from IMDb (CSV), Letterboxd (ZIP: watched, ratings,
   watchlist, diary and lists) or a TMDB account, with a review step for doubtful matches and a
   one-click undo.
+- 🎞️ **Sagas.** Follow a whole film saga: its page shows what you have seen and what is left, in
+  order, and you get a notification when a new film is announced or released.
 - 🕒 **Your activity.** A timeline of everything you do, in order and by months that follow one
   another as you scroll: what you watched as cards, list changes as single lines, screen time for
   each day, your streak (only days on which you watched something count), a month calendar,
@@ -143,7 +145,7 @@ Spanish; it is the one I use every day.
   session.
 - **Security in the database.** PostgreSQL on Supabase with Row Level Security on every table,
   and the rules that matter (who can read a chat, who is a friend, what a public profile shows)
-  enforced in SQL and covered by **344 pgTAP tests**. Every schema change is a migration.
+  enforced in SQL and covered by **370 pgTAP tests**. Every schema change is a migration.
 - **Real time without leaking content.** Messages and notifications arrive through Supabase
   Realtime on a per-user channel whose name only the server hands out. The channel carries empty
   pings («look at chat 42»), never content; each client then asks the server, so the database
@@ -164,6 +166,14 @@ Spanish; it is the one I use every day.
   strategy.
 - **From Firebase to Supabase.** The app started on Firestore and was migrated to Postgres with a
   one-off script, without losing user data.
+- **Surviving the bots.** A massive crawl (hundreds of thousands of requests a day from thousands of
+  IPs) used up the hosting plan and took the site down. I moved it from Netlify to Cloudflare
+  Workers, with an edge cache for signed-out visitors, a CPU cap per request and rules that stop bots
+  before the server does any work. What reaches the server dropped by around 90%.
+- **Hearing about errors without watching anyone.** Server and browser errors go to Sentry, including
+  those of a page that breaks halfway through being sent. A filter strips cookies, emails, IPs and
+  keys in URLs before anything leaves, and in the browser Sentry is only downloaded when something
+  fails, so visitors without errors do not pay for it.
 - **Dates done right.** The server runs in UTC, while days, months and years are counted in the
   user's time zone, so a film watched at 00:30 counts for the right day.
 - **Caches that clear themselves.** Every cache that reads the user's library (stats,
@@ -190,7 +200,7 @@ Spanish; it is the one I use every day.
 
 | Commits | Pages | API routes | Migrations | Database tests |
 | :-----: | :---: | :--------: | :--------: | :------------: |
-|   471   |  49   |    118     |     27     |      344       |
+|   580   |  56   |    119     |     32     |      370       |
 
 ## Tech stack
 
@@ -199,6 +209,7 @@ Spanish; it is the one I use every day.
 | Front end | Astro 5 (SSR), TypeScript, Tailwind CSS with design tokens, light and dark themes    |
 | Back end  | Cloudflare Workers, Workers KV for shared caches, edge cache for guest pages, bot protection |
 | Data      | Supabase: PostgreSQL with RLS, Auth, Realtime and Storage                            |
+| Operations | Automatic deploys on push to `main`, Sentry for errors, daily encrypted database backup (GitHub Actions), email from its own domain with SPF, DKIM and DMARC |
 | Content   | TMDB API (films, series, people, availability by JustWatch)                          |
 | App       | PWA with its own service worker, web manifest and private `.ics` calendar feed      |
 | Quality   | pgTAP, TypeScript type checking, folder-boundary and import-cycle checks, browser checks with headless Chrome (Puppeteer) |

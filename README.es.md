@@ -20,7 +20,7 @@
   <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3B82F6?style=flat-square&logo=supabase&logoColor=white" />
   <img alt="TMDB" src="https://img.shields.io/badge/datos-TMDB-3B82F6?style=flat-square&logo=themoviedatabase&logoColor=white" />
   <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-3B82F6?style=flat-square&logo=cloudflare&logoColor=white" />
-  <img alt="pgTAP" src="https://img.shields.io/badge/tests%20de%20base%20de%20datos-344-3B82F6?style=flat-square&logo=postgresql&logoColor=white" />
+  <img alt="pgTAP" src="https://img.shields.io/badge/tests%20de%20base%20de%20datos-370-3B82F6?style=flat-square&logo=postgresql&logoColor=white" />
 </p>
 
 <p align="center">
@@ -128,6 +128,8 @@ renderizada en el servidor que se instala como una app. Está en español; es la
 - 📥 **Trae tu biblioteca.** Importa desde IMDb (CSV), Letterboxd (ZIP: vistas, notas,
   pendientes, diario y listas) o una cuenta de TMDB, con un paso para revisar las coincidencias
   dudosas y deshacer con un clic.
+- 🎞️ **Sagas.** Sigue una saga entera: su página enseña lo que has visto y lo que te falta, en orden,
+  y te avisa cuando se anuncia o se estrena una película nueva.
 - 🕒 **Tu actividad.** Una línea de tiempo de todo lo que haces, en su orden y por meses que se
   encadenan al bajar: lo que viste en tarjetas, los cambios de listas en una línea, el tiempo en
   pantalla de cada día, tu racha (solo cuentan los días en que viste algo), un calendario del mes,
@@ -142,7 +144,7 @@ renderizada en el servidor que se instala como una app. Está en español; es la
   sesión del usuario.
 - **La seguridad, en la base de datos.** PostgreSQL en Supabase con Row Level Security en todas
   las tablas, y las reglas importantes (quién puede leer un chat, quién es amigo, qué enseña un
-  perfil público) en SQL y cubiertas por **344 tests de pgTAP**. Cada cambio de esquema es una
+  perfil público) en SQL y cubiertas por **370 tests de pgTAP**. Cada cambio de esquema es una
   migración.
 - **Tiempo real sin filtrar contenido.** Los mensajes y avisos llegan por Supabase Realtime en un
   canal por usuario cuyo nombre solo da el servidor. Por el canal solo viajan avisos vacíos («mira
@@ -166,6 +168,14 @@ renderizada en el servidor que se instala como una app. Está en español; es la
   los iconos y los pósters, cada uno con su estrategia.
 - **De Firebase a Supabase.** La app empezó sobre Firestore y se migró a Postgres con un script
   de un solo uso, sin perder datos de nadie.
+- **Sobrevivir a los robots.** Un rastreo masivo (cientos de miles de peticiones al día desde miles
+  de IP) agotó el plan del alojamiento y tumbó la web. La migré de Netlify a Cloudflare Workers, con
+  caché en el borde para quien entra sin sesión, un tope de CPU por petición y reglas que frenan a
+  los robots antes de que el servidor trabaje. Lo que llega al servidor bajó alrededor de un 90 %.
+- **Enterarse de los fallos sin vigilar a nadie.** Los errores del servidor y del navegador llegan a
+  Sentry, también los de una página que se corta a medio enviar. Antes de salir pasan por un filtro
+  que quita cookies, correos, IP y claves de las direcciones, y en el navegador Sentry solo se
+  descarga si algo falla: quien no tiene errores no paga ni un byte de más.
 - **Las fechas, bien.** El servidor va en UTC, pero los días, meses y años se cuentan en la zona
   horaria del usuario: una peli vista a las 00:30 cuenta para el día que toca.
 - **Cachés que se vacían solas.** Cada caché que lee tu biblioteca (estadísticas,
@@ -193,7 +203,7 @@ renderizada en el servidor que se instala como una app. Está en español; es la
 
 | Commits | Páginas | Rutas de API | Migraciones | Tests de base de datos |
 | :-----: | :-----: | :----------: | :---------: | :--------------------: |
-|   471   |   49    |     118      |     27      |          344           |
+|   580   |   56    |     119      |     32      |          370           |
 
 ## Stack
 
@@ -202,6 +212,7 @@ renderizada en el servidor que se instala como una app. Está en español; es la
 | Front end | Astro 5 (SSR), TypeScript, Tailwind CSS con tokens de diseño, temas claro y oscuro   |
 | Back end  | Cloudflare Workers, Workers KV para cachés compartidas, caché en el borde para invitados, protección frente a robots |
 | Datos     | Supabase: PostgreSQL con RLS, Auth, Realtime y Storage                                |
+| Operación | Despliegue automático al subir a `main`, Sentry para los errores, copia diaria cifrada de la base de datos (GitHub Actions), correo desde el dominio propio con SPF, DKIM y DMARC |
 | Contenido | API de TMDB (películas, series, personas; disponibilidad de JustWatch)                |
 | App       | PWA con service worker propio, manifest y feed de calendario `.ics` privado          |
 | Calidad   | pgTAP, chequeo de tipos de TypeScript, fronteras entre carpetas y ciclos de imports, comprobaciones en Chrome sin interfaz (Puppeteer) |
