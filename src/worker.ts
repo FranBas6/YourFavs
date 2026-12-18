@@ -31,12 +31,20 @@ function watchBody(response: Response, onError: (error: unknown) => void): Respo
     const reader = response.body.getReader();
     const body = new ReadableStream({
         async pull(controller) {
+            let chunk: ReadableStreamReadResult<Uint8Array>;
             try {
-                const { done, value } = await reader.read();
-                if (done) controller.close(); else controller.enqueue(value);
+                chunk = await reader.read();
             } catch (error) {
+                // Solo esto es un fallo de la página: el trozo siguiente no se pudo generar.
                 onError(error);
                 controller.error(error);
+                return;
+            }
+            try {
+                if (chunk.done) controller.close(); else controller.enqueue(chunk.value);
+            } catch {
+                // El visitante se fue (o recargó) mientras llegaba la página: la conexión ya está cerrada y
+                // Cloudflare se queja al pasarle otro trozo («This ReadableStream is closed»). No es un error.
             }
         },
         cancel: (reason) => reader.cancel(reason),
