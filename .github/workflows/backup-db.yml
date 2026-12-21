@@ -44,9 +44,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: supabase/setup-cli@v1
+      # Versión fija, la misma que en local: con `latest` la acción preguntaba a la API de GitHub cuál es la
+      # última y, sin identificarse, a veces la API se niega («rate limit exceeded», 20-12-2026). La v3 de la
+      # acción instala desde npm y ya no usa Node 20. Al actualizar la CLI en local, súbela aquí también.
+      - uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: 2.118.0
 
       - name: Volcar roles, esquema y datos
         env:
