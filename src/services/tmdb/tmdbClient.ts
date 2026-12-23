@@ -38,6 +38,16 @@ const TIMEOUT_MS = 6000;  // corta un upstream colgado: sin esto, un fetch bloqu
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Errores que `tmdbRequest` ya anotó en el registro. Cada `console.error` llega a Sentry (src/worker.ts): quien
+ * capture uno de estos no lo vuelve a anotar, o el mismo fallo llegaría dos veces.
+ */
+const alreadyLogged = new WeakSet<object>();
+const logged = <E>(err: E): E => {
+    if (err && typeof err === 'object') alreadyLogged.add(err);
+    return err;
+};
+
+/**
  * Fetch genérico a la API de TMDB con manejo de errores centralizado.
  * Se autentica con el token (cabecera) o `api_key`, y añade el idioma del usuario (perfil →
  * contexto ALS; default es-ES).
@@ -108,7 +118,7 @@ async function tmdbRequest(path: string, params: Record<string, string>): Promis
             // espera y la carga si TMDB va lento. Fallo de red puntual (no-abort) → un reintento.
             if (!aborted && attempt < MAX_RETRIES) { await sleep(250); continue; }
             console.error(`❌ TMDB ${aborted ? 'timeout' : 'red'} [${path}] tras ${attempt + 1} intento(s)`);
-            throw err;
+            throw logged(err);
         }
         clearTimeout(timer);
 
@@ -133,9 +143,11 @@ async function tmdbRequest(path: string, params: Record<string, string>): Promis
 
         const errorBody = await res.text();
         // Trunca: un 504 de CloudFront vuelca una página HTML entera que ensucia la consola.
-        console.error(`❌ TMDB error [${res.status}] ${path}:`, errorBody.slice(0, 200));
+        // «No existe» (404) no es un fallo nuestro: un título o una persona que TMDB borró. Quien llama ya lo
+        // gestiona (`isTmdbNotFound`), así que va como aviso y no a Sentry; lo demás (429, 5xx…) sí.
+        (res.status === 404 ? console.warn : console.error)(`❌ TMDB error [${res.status}] ${path}:`, errorBody.slice(0, 200));
         // Con el código HTTP: así se distingue «no existe» (404) de un fallo de TMDB (QA 1.4).
-        throw Object.assign(new Error(`Error en la solicitud: ${res.statusText}`), { status: res.status });
+        throw logged(Object.assign(new Error(`Error en la solicitud: ${res.statusText}`), { status: res.status }));
     }
 }
 
@@ -150,7 +162,8 @@ export async function tmdbFetchList<T>(path: string, params: Record<string, stri
         const data = await tmdbFetch<{ results: T[] }>(path, params);
         return Array.isArray(data.results) ? data.results : [];
     } catch (error) {
-        console.error(`❌ Error al obtener lista desde ${path}:`, error);
+        // Si ya lo anotó `tmdbRequest`, aquí solo se deja rastro (sin volver a avisar a Sentry).
+        (alreadyLogged.has(error as object) ? console.warn : console.error)(`❌ Error al obtener lista desde ${path}:`, error);
         return [];
     }
 }
